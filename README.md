@@ -9,6 +9,21 @@ This project uses MuJoCo and the Wonik Allegro hand model to generate grasp data
 
 The simulator supports interactive control, visual automated demos, and headless batch data collection.
 
+## Project Information
+
+**Researcher:** Immanuel Jose C. Valencia
+
+**Affiliations:**
+
+- De La Salle University
+- National Chin Yi University of Technology
+- NCUT Tactile Optimization and User-Centric Haptics (TOUCH) Lab
+
+**Advisers:**
+
+- Dr. Ryan Rhay Vicerra
+- Dr. Aaron Raymond See
+
 ## Current Design
 
 The dataset is intentionally hardware-friendly.
