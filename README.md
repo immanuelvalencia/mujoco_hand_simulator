@@ -94,12 +94,12 @@ Use `visual_demo.py` when you want to see the simulation.
 python visual_demo.py --shape cylinder --variant medium
 ```
 
-By default, the object is stationary. This is useful while developing because the hand gets a stable object and can form a cleaner grasp.
+By default, the object is dynamic. This is closer to a real grasp because the object can move under contact and gravity.
 
-To let the object move with free-object physics:
+To keep the object fixed in space:
 
 ```bash
-python visual_demo.py --shape cylinder --variant medium --dynamic-object
+python visual_demo.py --shape cylinder --variant medium --static
 ```
 
 Run repeated visual trials:
@@ -137,11 +137,13 @@ Default batch behavior:
 - 9 primitive shapes
 - 3 size variants per shape
 - 8 grasp trials per variant
-- stationary object by default
+- dynamic object by default
 - object starts at the palm/finger workspace pose `[0.045, 0.0, 0.045]`
 - no position jitter by default, so the object stays in the palm
-- JSON output in `collected_grasps/`
-- manifest written to `collected_grasps/dataset_manifest.json`
+- one run folder created under `collected_grasps/` for each script execution
+- one grasp folder created inside the run folder for each saved grasp
+- manifest written to the run folder as `dataset_manifest.json`
+- joint-angle-only logging by default; tactile arrays are optional
 
 Focused batch:
 
@@ -149,10 +151,10 @@ Focused batch:
 python automate_collection.py --shapes box sphere cylinder capsule --trials-per-variant 20
 ```
 
-Dynamic-object batch:
+Static-object batch:
 
 ```bash
-python automate_collection.py --dynamic-object
+python automate_collection.py --static
 ```
 
 Watch the automated collector while it saves data:
@@ -169,7 +171,11 @@ Manually accept or reject each grasp before saving:
 python automate_collection.py --quick --manual-verification
 ```
 
-Manual verification opens the MuJoCo viewer automatically. After each grasp, a small dialog asks whether to save it. Click **Accept and Save** to write the JSON, **Reject** to skip it, or **Stop** to end the batch.
+Manual verification opens the MuJoCo viewer automatically. After each grasp, a small dialog asks whether to save it. Click **Accept and Save** to write the JSON, **Reject** to skip it, or **Stop** to end the batch. If the grasp failed and `--save-failures-as-no-object` is enabled, the dialog indicates that accepting will save the sample as `no_object`.
+
+The dialog also has **Touch Up**, **Close More**, and per-finger joint sliders. Touch Up checks which fingers are not touching the object and closes only those fingers. Close More nudges all fingers further toward the closing posture. The sliders are grouped as ring, middle, index, thumb; moving a slider updates that actuator target, steps the simulation briefly, and refreshes the pass/fail status and tactile preview.
+
+If you run manual verification with `--tactile taxel`, the dialog also shows a per-finger tactile heatmap arranged as ring, middle, index, thumb. Accepted samples automatically save separate label-free PNGs inside that grasp's `tactile_images/` folder; the finger label is in each filename. Rejected samples do not save images.
 
 Useful options:
 
@@ -179,17 +185,29 @@ python automate_collection.py --output-dir my_dataset
 python automate_collection.py --seed 42
 python automate_collection.py --discard-failures
 python automate_collection.py --joint-noise-std 0.002
+python automate_collection.py --static
+python automate_collection.py --tactile taxel
+python automate_collection.py --tactile taxel --taxel-rows 12 --taxel-cols 12
 python automate_collection.py --position-jitter 0.003
 python automate_collection.py --gui --viewer-slowdown 2.0
 python automate_collection.py --manual-verification --trials-per-variant 5
+python automate_collection.py --manual-verification --touch-up-steps 400
+python automate_collection.py --manual-verification --close-more-steps 200
+python automate_collection.py --manual-verification --manual-joint-steps 30
+python automate_collection.py --manual-verification --tactile taxel
+python automate_collection.py --save-failures-as-no-object
 ```
+
+Use `--save-failures-as-no-object` when you want failed grasps to become negative samples. Failed grasps are saved with `object.shape` set to `no_object`, while the original attempted shape is kept in metadata as `original_shape`.
+
+Use `--tactile taxel` to add a simulated fingertip pressure array. The default grid is 8x8 taxels per fingertip, and you can increase it with `--taxel-rows` and `--taxel-cols`. The collector projects object contacts on `ff_tip`, `mf_tip`, `rf_tip`, and `th_tip` into a 2D taxel grid for each fingertip. This is closer to pressure-array hardware than a camera-based GelSight/DIGIT sensor, and it keeps the data format easy to reproduce on a custom hand.
 
 ### 3. Run The Interactive Simulator
 
 Use `main.py` when you want manual control. By default it opens two windows:
 
 - the MuJoCo viewer, where the hand and object are simulated
-- a Tkinter control panel, where you can change shape, spawn mode, finger targets, hand pose, object pose, object scale, pause/play, reset, and save
+- a Tkinter control panel, where you can change shape, spawn mode, finger targets, hand pose, object pose, object scale, tactile sensor settings, pause/play, reset, and save
 
 ```bash
 python main.py --shape cylinder
@@ -214,6 +232,15 @@ python main.py --shape cylinder --no-gui
 
 In `--no-gui` mode, the MuJoCo viewer still opens and keyboard shortcuts still work. The terminal also prints periodic status updates.
 
+Enable tactile taxel logging in the main UI:
+
+```bash
+python main.py --shape cylinder --tactile taxel
+python main.py --shape cylinder --tactile taxel --taxel-rows 12 --taxel-cols 12
+```
+
+The control panel has a **Tactile Sensors** section where you can turn taxel logging on/off, change rows and columns, adjust noise, and preview the sensor array live. The preview is arranged as ring, middle, index, thumb. Saved tactile images are separate label-free per-finger PNGs.
+
 Available `main.py` options:
 
 | Option | Meaning |
@@ -229,6 +256,10 @@ Available `main.py` options:
 | `--color r g b a` | Object RGBA color. |
 | `--spawn hand` | Spawn object between the fingers. This is the default. |
 | `--spawn table` | Spawn object on the table. |
+| `--output-dir` | Base folder for main UI saves. Defaults to `main_ui_collected_grasps/`. |
+| `--tactile taxel` | Save simulated tactile taxel arrays and per-finger PNGs. |
+| `--taxel-rows`, `--taxel-cols` | Taxel grid resolution. Defaults to 8x8. |
+| `--taxel-noise-std` | Gaussian noise for simulated taxel values. |
 | `--no-gui` | Skip the Tkinter control panel. |
 
 Examples with pose and material settings:
@@ -245,9 +276,9 @@ Saving from `main.py`:
 - press `P` in the MuJoCo viewer, or
 - click the save button in the Tkinter panel
 
-Saved files go to `saved_grasps/` and use the same `joint_angles_only_v1` JSON format as the automated collector.
+Saved files go to `main_ui_collected_grasps/run_.../0001_shape_manual/`. If tactile logging is enabled, the JSON uses `joint_angles_tactile_v1` and the same folder contains `tactile_images/` with ring, middle, index, and thumb PNGs.
 
-Important note: `main.py` is for manual interactive work. The object is dynamic by default there, but the GUI has a **Fixed in Space** checkbox if you want a stationary object. For repeatable stationary data collection, prefer `visual_demo.py` or `automate_collection.py`, where stationary mode is the default.
+Important note: `main.py` is for manual interactive work. The object is dynamic by default there, and the GUI has a **Fixed in Space** checkbox if you want a static object.
 
 ## Object Modes
 
@@ -255,10 +286,10 @@ The automated demo and collector support two object modes.
 
 | Mode | Command | Description |
 |------|---------|-------------|
-| Stationary | default | Object is fixed in space. Best for clean early data and reliable grasps. |
-| Dynamic | `--dynamic-object` | Object has a freejoint and can move under physics. More realistic but noisier. |
+| Dynamic | default | Object has a freejoint and can move under physics. More realistic but noisier. |
+| Static | `--static` | Object is fixed in space. Useful when you want cleaner contact checks. |
 
-The recommended first dataset is stationary. Once the classifier works, collect a second dynamic dataset to test robustness.
+If dynamic grasps are too unstable during early debugging, use `--static` temporarily and switch back to dynamic data for realistic training runs.
 
 For automated collection, the object starts in the palm/finger workspace by default at `[0.045, 0.0, 0.045]`, matching the interactive simulator's in-hand spawn preset. Position jitter defaults to `0.0`; only increase `--position-jitter` when you intentionally want off-center grasps.
 
@@ -283,7 +314,7 @@ The batch collector currently uses small, medium, and large variants for the pri
 
 ## JSON Dataset Format
 
-Each saved grasp sample uses `joint_angles_only_v1`.
+By default, each saved grasp sample uses `joint_angles_only_v1`.
 
 ```json
 {
@@ -325,17 +356,53 @@ Each saved grasp sample uses `joint_angles_only_v1`.
 }
 ```
 
+When tactile arrays are enabled with `--tactile taxel`, the schema becomes `joint_angles_tactile_v1` and the JSON includes a `tactile` block. The value matrix below is shortened for readability:
+
+```json
+{
+  "schema_version": "joint_angles_tactile_v1",
+  "joints": {
+    "names": ["ffj0", "ffj1"],
+    "angles_rad": [0.0, 0.5]
+  },
+  "tactile": {
+    "schema_version": "virtual_taxel_array_v1",
+    "sensor_model": "simulated_contact_projection",
+    "is_simulated": true,
+    "rows": 8,
+    "cols": 8,
+    "units": "approx_contact_force_N",
+    "fingers": {
+      "ff_tip": {
+        "values": [
+          [0.0, 0.0, 0.0, 0.0],
+          [0.0, 0.1, 0.4, 0.0],
+          [0.0, 0.2, 0.3, 0.0],
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        "total_force": 1.0,
+        "contact_count": 1
+      }
+    },
+    "total_force": 1.0,
+    "active_taxels": 4
+  }
+}
+```
+
 For training, use:
 
 - `joints.angles_rad` for final grasp pose
 - `time_series[*].joints.angles_rad` for temporal grasp behavior
+- `tactile.fingers.*.values` if you enabled `--tactile taxel`
+- `time_series[*].tactile` for temporal tactile behavior
 - `object.shape` as the label
 - `object.parameters` as optional size labels
 - `metadata.trial.success` to filter failed grasps
 
 ## Forward Kinematics Plan
 
-The logger stores only joint angles. FK should be computed in a separate feature step:
+The default logger stores only joint angles. FK should be computed in a separate feature step:
 
 ```text
 joint angles -> FK using hand model -> palm-relative fingertip positions -> AI features
@@ -359,6 +426,7 @@ To connect a future model:
 
 ```bash
 python visual_demo.py --shape cylinder --ai-module my_recognizer.py --model-path model.pkl
+python visual_demo.py --shape cylinder --tactile taxel --ai-module my_recognizer.py
 ```
 
 Your module should provide a `Recognizer` class:
@@ -384,6 +452,7 @@ The observation passed to `predict()` contains only:
 - `schema_version`
 - `joint_names`
 - `joint_angles_rad`
+- `tactile` when `--tactile taxel` is enabled
 - `time_series`
 
 ## Interactive Controls
@@ -414,7 +483,7 @@ The observation passed to `predict()` contains only:
 
 | Key | Action |
 |-----|--------|
-| `P` | Save current joint-angle sample |
+| `P` | Save current grasp sample, including tactile data if enabled |
 | `R` | Reset simulation |
 | `ESC` | Exit |
 
@@ -428,9 +497,13 @@ Mouse:
 
 | Directory | Created By | Contents |
 |-----------|------------|----------|
-| `saved_grasps/` | `main.py` / interactive save | Manual grasp JSON files. |
+| `main_ui_collected_grasps/run_YYYYMMDD_HHMMSS_ffffff/` | `main.py` / interactive save | One manual UI run. |
+| `main_ui_collected_grasps/run_YYYYMMDD_HHMMSS_ffffff/0001_shape_manual/` | `main.py` / interactive save | One saved manual grasp JSON plus optional tactile images. |
+| `main_ui_collected_grasps/run_YYYYMMDD_HHMMSS_ffffff/0001_shape_manual/tactile_images/` | `main.py --tactile taxel` | Separate label-free PNGs for ring, middle, index, and thumb. |
 | `demo_grasps/` | `visual_demo.py --save` | Visual demo JSON files. |
-| `collected_grasps/` | `automate_collection.py` | Batch dataset JSON files and manifest. |
+| `collected_grasps/run_YYYYMMDD_HHMMSS_ffffff/` | `automate_collection.py` | One automated collection run, including `dataset_manifest.json`. |
+| `collected_grasps/run_YYYYMMDD_HHMMSS_ffffff/0001_shape_variant_trial0000/` | `automate_collection.py` | One saved grasp JSON plus optional tactile images. |
+| `collected_grasps/run_YYYYMMDD_HHMMSS_ffffff/0001_shape_variant_trial0000/tactile_images/` | `automate_collection.py --manual-verification --tactile taxel` | Separate label-free PNGs for ring, middle, index, and thumb. |
 
 ## Troubleshooting
 
@@ -439,17 +512,17 @@ Mouse:
 | `MuJoCo Python bindings not found` | Run `pip install mujoco numpy`. |
 | Allegro model missing | Check `mujoco_menagerie/wonik_allegro/right_hand.xml`. |
 | Viewer does not open | Check display/GPU drivers. Try `--no-viewer` for logic tests. |
-| No successful grasps | Use stationary mode first. Increase close/hold steps if needed. |
+| No successful grasps | Try `--static` first. Increase close/hold steps if needed. |
 | Dataset has failed grasps | Filter with `metadata.trial.success` or use `--discard-failures`. |
 
 ## Recommended Workflow
 
 1. Run `python visual_demo.py --shape cylinder --variant medium` and watch the in-hand grasp.
 2. Run `python automate_collection.py --quick` to verify dataset generation.
-3. Collect a small stationary dataset with a few shapes.
+3. Collect a small dynamic dataset with a few shapes.
 4. Build FK features from the saved joint angles.
-5. Train the first classifier on stationary data.
-6. Add dynamic-object data later for robustness.
+5. Train the first classifier.
+6. Use `--static` only for controlled debugging or comparison data.
 7. Reuse the same JSON format on real hardware by recording the same joint names and joint angles.
 
 ## License

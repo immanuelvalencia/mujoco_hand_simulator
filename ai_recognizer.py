@@ -34,8 +34,8 @@ class DummyShapeRecognizer(ShapeRecognizer):
         }
 
 
-def build_ai_observation(model, data, time_series=None):
-    """Build the model input payload from joint angles only."""
+def build_ai_observation(model, data, time_series=None, tactile=None):
+    """Build the model input payload from joint angles and optional tactile data."""
     joint_names = []
     angles = []
     for act_id in range(model.nu):
@@ -44,12 +44,15 @@ def build_ai_observation(model, data, time_series=None):
         joint_names.append(model.joint(jnt_id).name)
         angles.append(float(data.qpos[qpos_adr]))
 
-    return {
-        "schema_version": "joint_angles_only_v1",
+    observation = {
+        "schema_version": "joint_angles_tactile_v1" if tactile else "joint_angles_only_v1",
         "joint_names": joint_names,
         "joint_angles_rad": angles,
         "time_series": time_series or [],
     }
+    if tactile is not None:
+        observation["tactile"] = tactile
+    return observation
 
 
 def _load_module_from_file(path):

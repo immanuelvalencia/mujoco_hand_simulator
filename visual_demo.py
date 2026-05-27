@@ -30,6 +30,7 @@ from automate_collection import (
     _randomized_physics_params,
     _set_finger_targets,
     _set_object_pose,
+    _tactile_reading,
     default_variants,
 )
 from controls import FINGER_OPEN_TARGETS
@@ -50,8 +51,8 @@ def parse_args():
     parser.add_argument("--save", action="store_true",
                         help="Save each demo grasp JSON to demo_grasps/.")
     parser.add_argument("--output-dir", default="demo_grasps")
-    parser.add_argument("--dynamic-object", action="store_true",
-                        help="Give the object a freejoint so it can move during grasping.")
+    parser.add_argument("--static", action="store_true",
+                        help="Keep the object fixed in space instead of using the default dynamic object.")
     parser.add_argument("--ai-module", default=None,
                         help="Python file or import path containing a Recognizer class.")
     parser.add_argument("--ai-class", default="Recognizer")
@@ -63,6 +64,11 @@ def parse_args():
     parser.add_argument("--hold-steps", type=int, default=240)
     parser.add_argument("--sample-every", type=int, default=12)
     parser.add_argument("--joint-noise-std", type=float, default=0.001)
+    parser.add_argument("--tactile", choices=("none", "taxel"), default="none",
+                        help="Optional fingertip tactile array for the AI observation.")
+    parser.add_argument("--taxel-rows", type=int, default=8)
+    parser.add_argument("--taxel-cols", type=int, default=8)
+    parser.add_argument("--taxel-noise-std", type=float, default=0.0)
     parser.add_argument("--position-jitter", type=float, default=0.0,
                         help="Uniform object position jitter in meters. Defaults to 0 so the object stays in the palm.")
     parser.add_argument("--angle-jitter", type=float, default=math.pi)
@@ -129,10 +135,13 @@ def run_visual_trial(model, data, viewer, rng, args, recognizer, trial_index):
 
             _step(model, data, viewer, realtime=True)
             if step % args.sample_every == 0:
-                time_series.append(_observe(model, data, rng, args.joint_noise_std, step, phase))
+                time_series.append(_observe(model, data, rng, args, step, phase))
             step += 1
 
-    observation = build_ai_observation(model, data, time_series=time_series)
+    final_tactile = _tactile_reading(model, data, args, rng)
+    observation = build_ai_observation(
+        model, data, time_series=time_series, tactile=final_tactile
+    )
     prediction = recognizer.predict(observation)
     contacts = _contact_summary(model, data)
 
@@ -166,6 +175,7 @@ def run_visual_trial(model, data, viewer, rng, args, recognizer, trial_index):
             filename_prefix=f"demo_{args.shape}_{args.variant}_trial{trial_index:04d}",
             extra_metadata=metadata,
             time_series=time_series,
+            tactile=final_tactile,
         )
 
     return True
@@ -176,7 +186,7 @@ def main():
     rng = np.random.default_rng(args.seed)
     variant = choose_variant(args.shape, args.variant)
     object_params = _randomized_physics_params(
-        variant["params"], rng, fixed_object=not args.dynamic_object
+        variant["params"], rng, fixed_object=args.static
     )
     object_params["pos"] = tuple(DEFAULT_POS)
     object_params["euler"] = tuple(DEFAULT_EULER)
@@ -191,7 +201,7 @@ def main():
         model_path=args.model_path,
     )
 
-    object_mode = "dynamic" if args.dynamic_object else "stationary"
+    object_mode = "static" if args.static else "dynamic"
     print(f"[demo] Shape: {args.shape}:{args.variant}")
     print(f"[demo] Object mode: {object_mode}")
     print(f"[demo] Palm object position: {PALM_OBJECT_POS.tolist()}")

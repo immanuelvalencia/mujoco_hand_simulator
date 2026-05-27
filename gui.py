@@ -9,8 +9,11 @@ pause/play, and live status.
 
 import tkinter as tk
 from tkinter import ttk
+import time
 import numpy as np
+from PIL import ImageTk
 from object_generator import get_available_shapes
+from tactile_sensors import read_taxel_array, tactile_to_image
 
 # ------------------------------------------------------------------ #
 #  Dark color palette                                                  #
@@ -76,7 +79,7 @@ class SimulatorGUI:
 
     def __init__(self, model, data, controller, viewer,
                  shape_name, shape_params, save_callback, reset_callback,
-                 change_shape_cb, change_fixed_cb):
+                 change_shape_cb, change_fixed_cb, tactile_settings=None):
         self.model = model
         self.data  = data
         self.ctrl  = controller
@@ -87,9 +90,17 @@ class SimulatorGUI:
         self.reset_cb = reset_callback
         self.change_shape_cb = change_shape_cb
         self.change_fixed_cb = change_fixed_cb
+        self.tactile_settings = tactile_settings or {
+            "mode": "none",
+            "rows": 8,
+            "cols": 8,
+            "noise_std": 0.0,
+        }
 
         # Flag to suppress slider → controller updates during refresh
         self._syncing = False
+        self._last_tactile_preview = 0.0
+        self._tactile_photo = None
 
         # Root window
         self.root = tk.Tk()
@@ -146,6 +157,7 @@ class SimulatorGUI:
 
         col4 = self._col(container, 4)
         self._build_actions(col4)
+        self._build_tactile_controls(col4)
         self._build_status(col4)
 
     def _col(self, parent, c):
@@ -441,6 +453,112 @@ class SimulatorGUI:
             self.pause_btn.config(text="⏸  Pause", bg=C["pause"])
             self.pause_status.config(text="▶  RUNNING", fg=C["green"])
 
+    def _build_tactile_controls(self, parent):
+        sec = self._section(parent, "Tactile Sensors")
+
+        self.tactile_enabled = tk.BooleanVar(
+            value=self.tactile_settings.get("mode") == "taxel"
+        )
+        tk.Checkbutton(
+            sec, text="Enable taxel logging",
+            variable=self.tactile_enabled,
+            command=self._on_tactile_settings_change,
+            bg=C["card"], fg=C["text"], selectcolor=C["bg"],
+            activebackground=C["card"], activeforeground=C["hl"],
+            font=FONT_BOLD,
+        ).pack(anchor="w", pady=(0, 4))
+
+        grid = tk.Frame(sec, bg=C["card"])
+        grid.pack(fill="x", pady=2)
+        self.taxel_rows_var = tk.IntVar(value=int(self.tactile_settings.get("rows", 8)))
+        self.taxel_cols_var = tk.IntVar(value=int(self.tactile_settings.get("cols", 8)))
+        self.taxel_noise_var = tk.DoubleVar(value=float(self.tactile_settings.get("noise_std", 0.0)))
+
+        tk.Label(grid, text="Rows", bg=C["card"], fg=C["dim"], font=FONT).grid(row=0, column=0, sticky="w")
+        tk.Spinbox(
+            grid, from_=2, to=24, textvariable=self.taxel_rows_var,
+            width=5, command=self._on_tactile_settings_change,
+            bg=C["panel"], fg=C["text"], insertbackground=C["text"],
+            font=FONT_MONO,
+        ).grid(row=0, column=1, sticky="w", padx=(4, 12))
+
+        tk.Label(grid, text="Cols", bg=C["card"], fg=C["dim"], font=FONT).grid(row=0, column=2, sticky="w")
+        tk.Spinbox(
+            grid, from_=2, to=24, textvariable=self.taxel_cols_var,
+            width=5, command=self._on_tactile_settings_change,
+            bg=C["panel"], fg=C["text"], insertbackground=C["text"],
+            font=FONT_MONO,
+        ).grid(row=0, column=3, sticky="w", padx=(4, 0))
+
+        row_noise = tk.Frame(sec, bg=C["card"])
+        row_noise.pack(fill="x", pady=(3, 4))
+        tk.Label(row_noise, text="Noise", bg=C["card"], fg=C["dim"], font=FONT).pack(side="left")
+        tk.Entry(
+            row_noise, textvariable=self.taxel_noise_var,
+            width=7, bg=C["panel"], fg=C["text"], insertbackground=C["text"],
+            font=FONT_MONO,
+        ).pack(side="left", padx=(6, 0))
+        _btn(row_noise, "Apply", self._on_tactile_settings_change, C["act_btn"], 6).pack(side="left", padx=6)
+
+        _btn(sec, "Refresh Sensor Preview", lambda: self._refresh_tactile_preview(force=True),
+             C["blue"], 22).pack(fill="x", pady=(2, 4))
+
+        self.tactile_preview_lbl = tk.Label(sec, bg=C["card"], bd=0)
+        self.tactile_preview_lbl.pack(anchor="center", pady=(6, 4))
+        self.tactile_summary_lbl = tk.Label(
+            sec, text="", bg=C["card"], fg=C["dim"],
+            font=("Segoe UI", 8), justify="left", wraplength=250
+        )
+        self.tactile_summary_lbl.pack(anchor="w")
+        self._on_tactile_settings_change()
+
+    def _on_tactile_settings_change(self):
+        mode = "taxel" if self.tactile_enabled.get() else "none"
+        self.tactile_settings["mode"] = mode
+        self.tactile_settings["rows"] = max(2, int(self.taxel_rows_var.get()))
+        self.tactile_settings["cols"] = max(2, int(self.taxel_cols_var.get()))
+        self.tactile_settings["noise_std"] = max(0.0, float(self.taxel_noise_var.get()))
+        self._refresh_tactile_preview(force=True)
+
+    def _refresh_tactile_preview(self, force=False):
+        if not hasattr(self, "tactile_preview_lbl"):
+            return
+        if self.tactile_settings.get("mode") != "taxel":
+            self.tactile_preview_lbl.config(image="")
+            self._tactile_photo = None
+            self.tactile_summary_lbl.config(text="Taxel logging is off.")
+            return
+
+        now = time.time()
+        if not force and now - self._last_tactile_preview < 0.5:
+            return
+        self._last_tactile_preview = now
+
+        try:
+            rows = int(self.tactile_settings.get("rows", 8))
+            cols = int(self.tactile_settings.get("cols", 8))
+            tactile = read_taxel_array(
+                self.model, self.data,
+                rows=rows,
+                cols=cols,
+                noise_std=float(self.tactile_settings.get("noise_std", 0.0)),
+            )
+            cell_size = max(8, min(18, 144 // max(rows, cols)))
+            image = tactile_to_image(tactile, cell_size=cell_size, padding=12, gap=12)
+            if image is not None:
+                self._tactile_photo = ImageTk.PhotoImage(image)
+                self.tactile_preview_lbl.config(image=self._tactile_photo)
+            self.tactile_summary_lbl.config(
+                text=(
+                    f"{rows}x{cols} taxels per finger\n"
+                    "Order: ring, middle, index, thumb\n"
+                    f"Active: {tactile['active_taxels']}  "
+                    f"Force: {tactile['total_force']:.3f} N"
+                )
+            )
+        except Exception as exc:
+            self.tactile_summary_lbl.config(text=f"Tactile preview error: {exc}")
+
     def _build_status(self, parent):
         sec = self._section(parent, "Live Status")
         self.status_text = tk.Text(sec, height=18, width=52,
@@ -459,6 +577,7 @@ class SimulatorGUI:
         self._refresh_finger_labels()
         self._sync_speed()
         self._sync_sliders()
+        self._refresh_tactile_preview()
 
         if self.viewer is not None and not self.viewer.is_running():
             self.root.quit()
@@ -584,6 +703,7 @@ class SimulatorGUI:
         self.pause_status.config(text="▶  RUNNING", fg=C["green"])
         self.shape_var.set(shape_name)
         self._syncing = False
+        self._refresh_tactile_preview(force=True)
 
     # ============================================================== #
     #  Lifecycle                                                       #

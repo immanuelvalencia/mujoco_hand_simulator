@@ -19,6 +19,7 @@ import os
 import sys
 import time
 import threading
+from datetime import datetime
 
 # ------------------------------------------------------------------ #
 #  Pre-flight checks                                                  #
@@ -51,8 +52,10 @@ from scene_builder import build_scene, GENERATED_SCENE_PATH
 from controls import HandController, print_controls_help
 from data_logger import save_grasp_data
 from gui import SimulatorGUI
+from tactile_sensors import read_taxel_array, save_tactile_finger_images
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+MAIN_UI_OUTPUT_DIR = os.path.join(SCRIPT_DIR, "main_ui_collected_grasps")
 
 # ------------------------------------------------------------------ #
 #  Argument parsing                                                   #
@@ -79,6 +82,16 @@ def parse_args():
     parser.add_argument("--spawn",    type=str, default="hand",
                         choices=["hand", "table"],
                         help="Where to spawn the object: 'hand' or 'table'.")
+    parser.add_argument("--output-dir", default=MAIN_UI_OUTPUT_DIR,
+                        help="Base directory for main UI grasp saves.")
+    parser.add_argument("--tactile", choices=("none", "taxel"), default="none",
+                        help="Enable optional tactile taxel logging for saves.")
+    parser.add_argument("--taxel-rows", type=int, default=8,
+                        help="Rows per fingertip tactile array.")
+    parser.add_argument("--taxel-cols", type=int, default=8,
+                        help="Columns per fingertip tactile array.")
+    parser.add_argument("--taxel-noise-std", type=float, default=0.0,
+                        help="Gaussian noise added to simulated tactile taxel values.")
     parser.add_argument("--no-gui",   action="store_true",
                         help="Run without the tkinter control panel.")
     return parser.parse_args()
@@ -119,7 +132,88 @@ def build_object_kwargs(args):
 _state = {
     "controller": None, "model": None, "data": None,
     "shape_name": "", "shape_params": {},
+    "save_callback": None,
 }
+
+
+def _safe_path_part(value):
+    text = str(value).strip().lower()
+    safe = []
+    for char in text:
+        if char.isalnum() or char in ("-", "_"):
+            safe.append(char)
+        else:
+            safe.append("_")
+    return "".join(safe).strip("_") or "item"
+
+
+def _new_run_dir(output_dir):
+    run_id = datetime.now().strftime("run_%Y%m%d_%H%M%S_%f")
+    run_dir = os.path.abspath(os.path.join(output_dir, run_id))
+    os.makedirs(run_dir, exist_ok=True)
+    return run_id, run_dir
+
+
+def _read_tactile_if_enabled(model, data, tactile_settings, rng):
+    if tactile_settings.get("mode") != "taxel":
+        return None
+    return read_taxel_array(
+        model=model,
+        data=data,
+        rows=int(tactile_settings.get("rows", 8)),
+        cols=int(tactile_settings.get("cols", 8)),
+        noise_std=float(tactile_settings.get("noise_std", 0.0)),
+        rng=rng,
+    )
+
+
+def _save_main_ui_grasp(
+    model, data, shape_name, shape_params,
+    run_id, run_dir, save_counter, tactile_settings, rng,
+):
+    save_counter["count"] += 1
+    save_index = save_counter["count"]
+    prefix = f"{_safe_path_part(shape_name)}_manual{save_index:04d}"
+    grasp_dir = os.path.abspath(
+        os.path.join(run_dir, f"{save_index:04d}_{_safe_path_part(shape_name)}_manual")
+    )
+    os.makedirs(grasp_dir, exist_ok=True)
+
+    tactile = _read_tactile_if_enabled(model, data, tactile_settings, rng)
+    tactile_image_paths = {}
+    if tactile is not None:
+        image_dir = os.path.join(grasp_dir, "tactile_images")
+        image_prefix = f"{prefix}_tactile_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
+        tactile_image_paths = save_tactile_finger_images(
+            tactile, image_dir, image_prefix, cell_size=24
+        )
+
+    metadata = {
+        "collector": "main.py",
+        "batch_time": datetime.now().isoformat(),
+        "run_id": run_id,
+        "run_dir": run_dir,
+        "grasp_dir": grasp_dir,
+        "tactile": {
+            "mode": tactile_settings.get("mode", "none"),
+            "taxel_rows": int(tactile_settings.get("rows", 8)),
+            "taxel_cols": int(tactile_settings.get("cols", 8)),
+            "taxel_noise_std": float(tactile_settings.get("noise_std", 0.0)),
+            "image_paths": tactile_image_paths,
+            "image_saved": bool(tactile_image_paths),
+        },
+    }
+
+    return save_grasp_data(
+        model=model,
+        data=data,
+        shape_name=shape_name,
+        shape_params=shape_params,
+        output_dir=grasp_dir,
+        filename_prefix=prefix,
+        extra_metadata=metadata,
+        tactile=tactile,
+    )
 
 
 def key_callback(keycode):
@@ -155,7 +249,11 @@ def key_callback(keycode):
     elif keycode == ord('U'): ctrl.rotate_object(data, 0, +1)
     elif keycode == ord('T'): ctrl.reset_object_pose(data)
     elif keycode == ord('P'):
-        save_grasp_data(model, data, _state["shape_name"], _state["shape_params"])
+        save_cb = _state.get("save_callback")
+        if save_cb is not None:
+            save_cb()
+        else:
+            save_grasp_data(model, data, _state["shape_name"], _state["shape_params"])
     elif keycode == ord('R'):
         ctrl.save_to_memory(data)
         ctrl.reset_from_memory(data)
@@ -184,16 +282,37 @@ def simulation_loop(model, data, controller, viewer):
 #  Run with GUI (default)                                             #
 # ------------------------------------------------------------------ #
 
-def run_with_gui(model, data, controller, shape_name, shape_params):
+def run_with_gui(model, data, controller, shape_name, shape_params, args):
     """Launch MuJoCo viewer + tkinter control panel."""
-    os.makedirs(os.path.join(SCRIPT_DIR, "saved_grasps"), exist_ok=True)
+    run_id, run_dir = _new_run_dir(args.output_dir)
+    save_counter = {"count": 0}
+    tactile_settings = {
+        "mode": args.tactile,
+        "rows": args.taxel_rows,
+        "cols": args.taxel_cols,
+        "noise_std": args.taxel_noise_std,
+    }
+    tactile_rng = np.random.default_rng()
+    print(f"[main] Save run folder: {run_dir}")
 
     viewer = mujoco.viewer.launch_passive(model, data,
                                            key_callback=key_callback)
 
     # Save / reset callbacks for the GUI buttons
     def do_save():
-        save_grasp_data(model, data, shape_name, shape_params)
+        with controller.lock:
+            _save_main_ui_grasp(
+                model=model,
+                data=data,
+                shape_name=shape_name,
+                shape_params=shape_params,
+                run_id=run_id,
+                run_dir=run_dir,
+                save_counter=save_counter,
+                tactile_settings=tactile_settings,
+                rng=tactile_rng,
+            )
+    _state["save_callback"] = do_save
 
     def do_reset():
         controller.save_to_memory(data)
@@ -271,7 +390,8 @@ def run_with_gui(model, data, controller, shape_name, shape_params):
         shape_params=shape_params,
         save_callback=do_save, reset_callback=do_reset,
         change_shape_cb=do_change_shape,
-        change_fixed_cb=do_change_fixed
+        change_fixed_cb=do_change_fixed,
+        tactile_settings=tactile_settings
     )
     gui.run()
 
@@ -288,9 +408,34 @@ def run_with_gui(model, data, controller, shape_name, shape_params):
 #  Run without GUI (headless keyboard-only mode)                      #
 # ------------------------------------------------------------------ #
 
-def run_headless(model, data, controller, shape_name, shape_params):
+def run_headless(model, data, controller, shape_name, shape_params, args):
     """Original keyboard-only mode with terminal status output."""
-    os.makedirs(os.path.join(SCRIPT_DIR, "saved_grasps"), exist_ok=True)
+    run_id, run_dir = _new_run_dir(args.output_dir)
+    save_counter = {"count": 0}
+    tactile_settings = {
+        "mode": args.tactile,
+        "rows": args.taxel_rows,
+        "cols": args.taxel_cols,
+        "noise_std": args.taxel_noise_std,
+    }
+    tactile_rng = np.random.default_rng()
+    print(f"[main] Save run folder: {run_dir}")
+
+    def do_save():
+        with controller.lock:
+            _save_main_ui_grasp(
+                model=model,
+                data=data,
+                shape_name=shape_name,
+                shape_params=shape_params,
+                run_id=run_id,
+                run_dir=run_dir,
+                save_counter=save_counter,
+                tactile_settings=tactile_settings,
+                rng=tactile_rng,
+            )
+
+    _state["save_callback"] = do_save
     print_controls_help()
 
     last_print = 0
@@ -364,9 +509,9 @@ def main():
 
     # Launch
     if args.no_gui:
-        run_headless(model, data, controller, shape_name, object_kwargs)
+        run_headless(model, data, controller, shape_name, object_kwargs, args)
     else:
-        run_with_gui(model, data, controller, shape_name, object_kwargs)
+        run_with_gui(model, data, controller, shape_name, object_kwargs, args)
 
     # Cleanup
     if os.path.isfile(GENERATED_SCENE_PATH):

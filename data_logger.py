@@ -4,8 +4,9 @@ data_logger.py
 Saves hardware-transfer grasp data to JSON files.
 
 The saved observation is intentionally limited to joint angles because those
-are the signals expected to be available on the real hand. FK-derived features
-can be computed later from the saved joint angles and the hand model.
+are the default signals expected to be available on the real hand. Optional
+virtual tactile arrays can be saved when the collector is run with tactile
+sensing enabled.
 """
 
 import json
@@ -56,7 +57,7 @@ def _label_params(shape_params):
 # ------------------------------------------------------------------ #
 
 def collect_grasp_data(model, data, shape_name, shape_params=None,
-                       extra_metadata=None, time_series=None):
+                       extra_metadata=None, time_series=None, tactile=None):
     """Collect the current simulation state into a JSON-serializable dict.
     
     Args:
@@ -66,6 +67,7 @@ def collect_grasp_data(model, data, shape_name, shape_params=None,
         shape_params: Dictionary of label parameters such as size/radius/length.
         extra_metadata: Optional batch/trial metadata to include.
         time_series: Optional sequence of observations captured during grasping.
+        tactile: Optional tactile observation captured at the final grasp.
     
     Returns:
         Dictionary containing labels/metadata and joint-angle observations.
@@ -89,7 +91,7 @@ def collect_grasp_data(model, data, shape_name, shape_params=None,
 
     # ---- Compile everything into one dictionary ---- #
     grasp_data = {
-        "schema_version": "joint_angles_only_v1",
+        "schema_version": "joint_angles_tactile_v1" if tactile else "joint_angles_only_v1",
         "timestamp": datetime.now().isoformat(),
         "object": {
             "shape": shape_name,
@@ -104,13 +106,15 @@ def collect_grasp_data(model, data, shape_name, shape_params=None,
         grasp_data["metadata"] = extra_metadata
     if time_series is not None:
         grasp_data["time_series"] = time_series
+    if tactile is not None:
+        grasp_data["tactile"] = tactile
 
     return grasp_data
 
 
 def save_grasp_data(model, data, shape_name, shape_params=None,
                     output_dir=None, filename_prefix="grasp_pose",
-                    extra_metadata=None, time_series=None):
+                    extra_metadata=None, time_series=None, tactile=None):
     """Save the current simulation state to a JSON file.
     
     Args:
@@ -122,6 +126,7 @@ def save_grasp_data(model, data, shape_name, shape_params=None,
         filename_prefix: Prefix for the output JSON filename.
         extra_metadata: Optional batch/trial metadata to include.
         time_series: Optional sequence of observations captured during grasping.
+        tactile: Optional tactile observation captured at the final grasp.
     
     Returns:
         The absolute path of the saved JSON file.
@@ -143,6 +148,7 @@ def save_grasp_data(model, data, shape_name, shape_params=None,
         shape_params=shape_params,
         extra_metadata=extra_metadata,
         time_series=time_series,
+        tactile=tactile,
     )
 
     # ---- Write to JSON ---- #
@@ -151,6 +157,11 @@ def save_grasp_data(model, data, shape_name, shape_params=None,
 
     print(f"\n[data_logger] Grasp saved to: {filepath}")
     print(f"[data_logger]   Joints logged: {len(grasp_data['joints']['names'])}")
+    if tactile is not None:
+        print(
+            "[data_logger]   Tactile taxels: "
+            f"{tactile['rows']}x{tactile['cols']} x {len(tactile['fingers'])} fingers"
+        )
     return filepath
 
 

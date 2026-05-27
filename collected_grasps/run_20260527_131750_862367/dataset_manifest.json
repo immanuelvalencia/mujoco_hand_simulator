@@ -1,0 +1,149 @@
+{
+  "created_at": "2026-05-27T13:29:40.128724",
+  "run_id": "run_20260527_131750_862367",
+  "seed": 7,
+  "requested_trials": 216,
+  "saved_trials": 9,
+  "failed_trials": 2,
+  "skipped_trials": 0,
+  "rejected_trials": 2,
+  "output_base_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps",
+  "run_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367",
+  "records": [
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0001_box_small_trial0000\\box_small_trial0000_20260527_132232_069743.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0001_box_small_trial0000",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "small",
+      "trial_index": 0,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0001_box_small_trial0000\\tactile_images\\box_small_trial0000_tactile_20260527_132232_049145_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0001_box_small_trial0000\\tactile_images\\box_small_trial0000_tactile_20260527_132232_049145_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0001_box_small_trial0000\\tactile_images\\box_small_trial0000_tactile_20260527_132232_049145_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0001_box_small_trial0000\\tactile_images\\box_small_trial0000_tactile_20260527_132232_049145_thumb.png"
+      }
+    },
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0002_box_small_trial0001\\box_small_trial0001_20260527_132540_700636.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0002_box_small_trial0001",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "small",
+      "trial_index": 1,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0002_box_small_trial0001\\tactile_images\\box_small_trial0001_tactile_20260527_132540_689787_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0002_box_small_trial0001\\tactile_images\\box_small_trial0001_tactile_20260527_132540_689787_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0002_box_small_trial0001\\tactile_images\\box_small_trial0001_tactile_20260527_132540_689787_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0002_box_small_trial0001\\tactile_images\\box_small_trial0001_tactile_20260527_132540_689787_thumb.png"
+      }
+    },
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0003_box_small_trial0002\\box_small_trial0002_20260527_132741_431930.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0003_box_small_trial0002",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "small",
+      "trial_index": 2,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0003_box_small_trial0002\\tactile_images\\box_small_trial0002_tactile_20260527_132741_425678_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0003_box_small_trial0002\\tactile_images\\box_small_trial0002_tactile_20260527_132741_425678_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0003_box_small_trial0002\\tactile_images\\box_small_trial0002_tactile_20260527_132741_425678_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0003_box_small_trial0002\\tactile_images\\box_small_trial0002_tactile_20260527_132741_425678_thumb.png"
+      }
+    },
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0004_box_small_trial0003\\box_small_trial0003_20260527_132818_221483.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0004_box_small_trial0003",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "small",
+      "trial_index": 3,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0004_box_small_trial0003\\tactile_images\\box_small_trial0003_tactile_20260527_132818_215176_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0004_box_small_trial0003\\tactile_images\\box_small_trial0003_tactile_20260527_132818_215176_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0004_box_small_trial0003\\tactile_images\\box_small_trial0003_tactile_20260527_132818_215176_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0004_box_small_trial0003\\tactile_images\\box_small_trial0003_tactile_20260527_132818_215176_thumb.png"
+      }
+    },
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0005_box_small_trial0004\\box_small_trial0004_20260527_132853_592829.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0005_box_small_trial0004",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "small",
+      "trial_index": 4,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0005_box_small_trial0004\\tactile_images\\box_small_trial0004_tactile_20260527_132853_585506_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0005_box_small_trial0004\\tactile_images\\box_small_trial0004_tactile_20260527_132853_585506_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0005_box_small_trial0004\\tactile_images\\box_small_trial0004_tactile_20260527_132853_585506_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0005_box_small_trial0004\\tactile_images\\box_small_trial0004_tactile_20260527_132853_585506_thumb.png"
+      }
+    },
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0006_box_small_trial0005\\box_small_trial0005_20260527_132902_182964.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0006_box_small_trial0005",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "small",
+      "trial_index": 5,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0006_box_small_trial0005\\tactile_images\\box_small_trial0005_tactile_20260527_132902_173066_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0006_box_small_trial0005\\tactile_images\\box_small_trial0005_tactile_20260527_132902_173066_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0006_box_small_trial0005\\tactile_images\\box_small_trial0005_tactile_20260527_132902_173066_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0006_box_small_trial0005\\tactile_images\\box_small_trial0005_tactile_20260527_132902_173066_thumb.png"
+      }
+    },
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0007_box_small_trial0006\\box_small_trial0006_20260527_132911_577369.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0007_box_small_trial0006",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "small",
+      "trial_index": 6,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0007_box_small_trial0006\\tactile_images\\box_small_trial0006_tactile_20260527_132911_572579_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0007_box_small_trial0006\\tactile_images\\box_small_trial0006_tactile_20260527_132911_572579_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0007_box_small_trial0006\\tactile_images\\box_small_trial0006_tactile_20260527_132911_572579_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0007_box_small_trial0006\\tactile_images\\box_small_trial0006_tactile_20260527_132911_572579_thumb.png"
+      }
+    },
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0008_box_small_trial0007\\box_small_trial0007_20260527_132918_159135.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0008_box_small_trial0007",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "small",
+      "trial_index": 7,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0008_box_small_trial0007\\tactile_images\\box_small_trial0007_tactile_20260527_132918_125785_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0008_box_small_trial0007\\tactile_images\\box_small_trial0007_tactile_20260527_132918_125785_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0008_box_small_trial0007\\tactile_images\\box_small_trial0007_tactile_20260527_132918_125785_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0008_box_small_trial0007\\tactile_images\\box_small_trial0007_tactile_20260527_132918_125785_thumb.png"
+      }
+    },
+    {
+      "path": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0009_box_medium_trial0000\\box_medium_trial0000_20260527_132923_064563.json",
+      "grasp_dir": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0009_box_medium_trial0000",
+      "shape": "box",
+      "original_shape": "box",
+      "variant_label": "medium",
+      "trial_index": 0,
+      "success": true,
+      "tactile_image_paths": {
+        "ring": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0009_box_medium_trial0000\\tactile_images\\box_medium_trial0000_tactile_20260527_132923_054847_ring.png",
+        "middle": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0009_box_medium_trial0000\\tactile_images\\box_medium_trial0000_tactile_20260527_132923_054847_middle.png",
+        "index": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0009_box_medium_trial0000\\tactile_images\\box_medium_trial0000_tactile_20260527_132923_054847_index.png",
+        "thumb": "C:\\Users\\Jim\\Development\\mujoco_hand_simulator\\collected_grasps\\run_20260527_131750_862367\\0009_box_medium_trial0000\\tactile_images\\box_medium_trial0000_tactile_20260527_132923_054847_thumb.png"
+      }
+    }
+  ]
+}
